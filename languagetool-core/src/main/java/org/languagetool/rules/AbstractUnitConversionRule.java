@@ -55,7 +55,7 @@ import static tech.units.indriya.unit.Units.*;
 public abstract class AbstractUnitConversionRule extends Rule {
   
   protected static final Unit<Mass> POUND = KILOGRAM.multiply(0.45359237);
-  protected static final Unit<Mass> OUNCE = POUND.divide(12);
+  protected static final Unit<Mass> OUNCE = POUND.divide(16);
 
   protected static final Unit<Length> FEET = METRE.multiply(0.3048);
   protected static final Unit<Length> YARD = FEET.multiply(3);
@@ -84,6 +84,7 @@ public abstract class AbstractUnitConversionRule extends Rule {
   
   private static final double DELTA = 1e-2;
   private static final double ROUNDING_DELTA = 0.05;
+  private static final double UNKNOWN_UNIT_DELTA = 0.1;
   private static final int MAX_SUGGESTIONS = 5;
   private static final int WHITESPACE_LIMIT = 5;
 
@@ -546,7 +547,7 @@ public abstract class AbstractUnitConversionRule extends Rule {
             matches.add(match);
           }
         }
-      } else if (converted != null) { // unknown unit used for conversion
+      } else if (converted != null && looksLikeConversion(value, unit, convertedMatcher)) { // unknown unit used for conversion
         RuleMatch match = new RuleMatch(this, sentence,
           convertedMatcher.start(1) + convertedOffset, convertedMatcher.end(2) + convertedOffset,
           getMessage(Message.CHECK_UNKNOWN_UNIT), getShortMessage(Message.CHECK_UNKNOWN_UNIT));
@@ -554,6 +555,25 @@ public abstract class AbstractUnitConversionRule extends Rule {
         matches.add(match);
       }
     }
+  }
+
+  /**
+   * Whether the text in parentheses after a measurement is a conversion with a unit we don't know, like "6 feet (1.83 mtr)",
+   * and not something else that starts with a number, like "13 inch (256 GB SSD, 8 GB RAM)" or "3 miles (4 times a week)".
+   */
+  private boolean looksLikeConversion(double value, Unit unit, Matcher convertedMatcher) {
+    if (!convertedMatcher.group(2).trim().matches("[^\\s\\d,;]+")) {
+      return false;
+    }
+    double valueInText;
+    try {
+      valueInText = getNumberFormat().parse(convertedMatcher.group(1)).doubleValue();
+    } catch (ParseException e) {
+      return false;
+    }
+    List<Map.Entry<Unit, Double>> equivalents = getMetricEquivalent(value, unit);
+    return equivalents != null && equivalents.stream()
+      .anyMatch(e -> Math.abs(e.getValue() - valueInText) <= Math.abs(e.getValue()) * UNKNOWN_UNIT_DELTA);
   }
 
   @Override

@@ -41,6 +41,14 @@ public class UnitConversionRuleUSTest {
     AbstractUnitConversionRule rule = new UnitConversionRuleUS(JLanguageTool.getMessageBundle(lang));
     helper.assertMatches("I just drank 3 pints.", 1, "1.42 l", rule, lt);
     helper.assertMatches("I am 6 feet (2.02 m) tall.", 1, "1.83 meters", rule, lt);
+    helper.assertMatches("I am 6 feet (1.83 mtr) tall.", 1, "1.83 m", rule, lt);
+    // not a conversion:
+    helper.assertMatches("A 13 inch (256 GB SSD, Intel Core i5, 8 GB) laptop.", 0, null, rule, lt);
+    helper.assertMatches("We ran 3 miles (4 times a week).", 0, null, rule, lt);
+    helper.assertMatches("We ran 3 miles (5 people came).", 0, null, rule, lt);
+    helper.assertMatches("The steak weighs 8 ounces.", 1, "226.8 g", rule, lt);
+    helper.assertMatches("The steak weighs 8 ounces (226.8 g).", 0, null, rule, lt);
+    helper.assertMatches("The steak weighs 8 ounces (302.39 g).", 1, "226.8 g", rule, lt);
     helper.assertMatches("16 kilometers (10 miles)", 1, null, rule, lt);
     helper.assertMatches("16 kilometers (ca. 10 miles)", 0, null, rule, lt);
     helper.assertMatches("16 kilometers (9.94 mi)", 0, null, rule, lt);
